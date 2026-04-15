@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GravityArt | Liseth B.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #0a0a0c; color: #fff; font-family: 'Inter', sans-serif; margin: 0; overflow: hidden; touch-action: none; }
+        canvas { display: block; }
+        
+        /* Interfaz Minimalista */
+        .controls {
+            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+            width: 80%; display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px);
+            padding: 15px 25px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.1);
+            z-index: 10;
+        }
+
+        .btn-clear {
+            background: #ff4757; color: white; padding: 10px 20px;
+            border-radius: 15px; font-weight: 800; font-size: 12px; text-transform: uppercase;
+        }
+
+        .stats { font-size: 10px; color: #57606f; font-weight: bold; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <div class="stats">GRAVITY: <span id="g-status" class="text-green-500">ON</span></div>
+        <button class="btn-clear" onclick="clearCanvas()">Limpiar</button>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 8 + 4;
+                this.speedX = Math.random() * 6 - 3;
+                this.speedY = Math.random() * 6 - 3;
+                this.color = `hsl(${Math.random() * 360}, 80%, 60%)`;
+                this.gravity = 0.2;
+                this.friction = 0.98;
+            }
+
+            update() {
+                this.speedY += this.gravity;
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                // Rebote en bordes
+                if (this.x + this.size > canvas.width || this.x - this.size < 0) {
+                    this.speedX *= -0.8;
+                }
+                if (this.y + this.size > canvas.height) {
+                    this.y = canvas.height - this.size;
+                    this.speedY *= -0.6; // Pierde energía al rebotar
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function handleTouch(e) {
+            const touch = e.touches ? e.touches[0] : e;
+            for (let i = 0; i < 5; i++) {
+                particles.push(new Particle(touch.clientX, touch.clientY));
+            }
+        }
+
+        window.addEventListener('mousedown', handleTouch);
+        window.addEventListener('touchstart', handleTouch);
+
+        function animate() {
+            ctx.fillStyle = 'rgba(10, 10, 12, 0.2)'; // Estela de movimiento
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                
+                if (particles.length > 300) particles.shift(); // Evita que se ponga lenta
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function clearCanvas() {
+            particles = [];
+        }
+
+        animate();
+    </script>
+</body>
+</html>
